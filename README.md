@@ -14,6 +14,7 @@ The digital companion to the shared vision activity at the HCAI Faculty Kick Off
 - **Save snapshot** downloads a `.json` file of the whole pond. **Load snapshot** brings one back.
 - To share the finished pond with everyone, rename a snapshot to `data.json` and commit it next to `index.html`. Anyone opening the site for the first time sees that version.
 - **Clear the pond** (tap twice) starts over with the five teaching faculty's course columns ready to go.
+- **Restore sample pond** (tap twice) brings back the example pillars, votes, course map, and lily pads, so you can demo it again.
 
 ## Deploying
 

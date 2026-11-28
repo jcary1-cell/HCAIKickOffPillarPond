@@ -250,6 +250,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
       <button class="btn" data-act="export">Save snapshot</button>
       <label class="btn" for="importFile" tabindex="0">Load snapshot</label>
       <input type="file" id="importFile" accept="application/json,.json" class="sr">
+      <button class="btn" data-act="restore" id="restoreBtn">Restore sample pond</button>
       <button class="btn" data-act="reset" id="resetBtn">Clear the pond</button>
     </div>
   </footer>
@@ -558,6 +559,15 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
       }
       ui.resetArmed = false; t.textContent = "Clear the pond"; t.classList.remove("warn");
       S = blank(); save(); toast("Pond cleared"); return go("pillars");
+    }
+    if (act === "restore") {
+      if (!ui.restoreArmed) {
+        ui.restoreArmed = true; t.textContent = "Tap again to restore"; t.classList.add("warn");
+        clearTimeout(ui.st); ui.st = setTimeout(() => { ui.restoreArmed = false; t.textContent = "Restore sample pond"; t.classList.remove("warn"); }, 3000);
+        return;
+      }
+      ui.restoreArmed = false; t.textContent = "Restore sample pond"; t.classList.remove("warn");
+      S = sample(); ui.tlPillar = null; save(); toast("Sample pond restored"); return go("pillars");
     }
   });
 
