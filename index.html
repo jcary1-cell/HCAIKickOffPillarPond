@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pillar Pond</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a pond. Header with three step cards (same language as Flip a Duck),
+   then one of three views floating on the water: Pillars (duck votes),
+   Course map (courses as columns, pillars as rows, ducks in the cells),
+   Tight / Loose (lily pads drifting from tight to loose). */
+:root {
+  color-scheme: light;
+  --ink: #12233A;
+  --ink-soft: #4A5A70;
+  --paper: #FFFCF4;
+  --paper-2: #F2F7F4;
+  --pond-1: #D7EEEC;
+  --pond-2: #A9D6D6;
+  --pond-3: #7FBFC3;
+  --deep: #4E9AA1;
+  --beak: #EF4E24;
+  --pad: #7DBF6A;
+  --pad-2: #5FA552;
+  --ripple: rgba(255,255,255,.55);
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Hanken Grotesk", "Helvetica Neue", system-ui, sans-serif;
+  --r: 18px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--f-body); color: var(--ink); font-size: 16px; line-height: 1.5;
+  background:
+    radial-gradient(1200px 500px at 15% 110%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(900px 600px at 95% 0%, rgba(255,255,255,.4), transparent 60%),
+    linear-gradient(170deg, var(--pond-1) 0%, var(--pond-2) 55%, var(--pond-3) 100%);
+  background-attachment: fixed;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-bottom, 0px));
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.wrap > *, .view { min-width: 0; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.05; text-wrap: balance; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- header ---------- */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 28px; padding-top: 6px; }
+.brand h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); font-weight: 800; letter-spacing: -.035em; line-height: .9; margin-top: 8px; }
+.brand h1 span { color: var(--beak); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 10px; }
+.step { text-align: left; border: 0; border-radius: 14px; padding: 10px 14px 14px; background: rgba(255,255,255,.62); min-height: 86px; display: grid; align-content: start; gap: 4px; transition: transform .15s, background .15s; }
+.step b { font-size: .72rem; font-weight: 700; }
+.step span { font-weight: 600; font-size: .95rem; line-height: 1.2; }
+.step:hover { background: rgba(255,255,255,.85); }
+.step[aria-selected="true"] { background: var(--ink); color: #fff; }
+.step[aria-selected="true"] b { color: #FFD21F; }
+
+.sample { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: rgba(255,252,244,.8); border: 1.5px dashed rgba(18,35,58,.25); border-radius: 14px; padding: 10px 14px; font-size: .92rem; }
+.sample b { font-family: var(--f-display); }
+
+/* ---------- shared bits ---------- */
+.duck { display: block; flex: none; overflow: visible; }
+.btn { border: 0; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,.75); font-weight: 600; font-size: .9rem; transition: background .15s; white-space: nowrap; }
+.btn:hover { background: #fff; }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.dark:hover { background: #1d3557; }
+.btn.warn { background: var(--beak); color: #fff; }
+.iconbtn { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-soft); font-size: 1.05rem; line-height: 1; }
+.iconbtn:hover { background: rgba(18,35,58,.08); color: var(--ink); }
+[contenteditable] { outline: none; border-radius: 6px; cursor: text; }
+[contenteditable]:hover { background: rgba(18,35,58,.05); }
+[contenteditable]:focus { background: #fff; box-shadow: 0 0 0 2px var(--ink); }
+[contenteditable]:empty::before { content: attr(data-placeholder); color: var(--ink-soft); opacity: .6; }
+.hint { font-size: .9rem; color: var(--ink-soft); max-width: 70ch; }
+.view-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.view-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; }
+
+@keyframes plop { 0% { transform: translateY(-14px) scale(.6); opacity: 0 } 60% { transform: translateY(2px) scale(1.06); opacity: 1 } 100% { transform: none } }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-3px) rotate(2deg) } }
+@keyframes shake { 0%,100% { transform: none } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+.plop { animation: plop .45s cubic-bezier(.3,1.6,.5,1) both; }
+.shake { animation: shake .3s 2; }
+
+/* ---------- Pillars view ---------- */
+.flock-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.who { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.62); border-radius: 999px; padding: 4px 12px 4px 6px; font-size: .85rem; font-weight: 600; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.pips i.used { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(18,35,58,.35); }
+.pillars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.pcard { background: var(--paper); border-radius: var(--r); padding: 18px 18px 14px; display: grid; gap: 10px; align-content: start; box-shadow: 0 10px 30px -18px rgba(18,35,58,.45); position: relative; min-width: 0; }
+.phead { display: flex; align-items: flex-start; gap: 10px; }
+.pnum { font-family: var(--f-display); font-weight: 800; font-size: .8rem; background: var(--ink); color: #fff; border-radius: 8px; padding: 3px 7px; margin-top: 3px; flex: none; }
+.phead h3 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; flex: 1; min-width: 0; padding: 1px 4px; }
+.pdesc { font-size: .92rem; color: var(--ink-soft); padding: 2px 4px; min-height: 1.4em; }
+.water { position: relative; border-radius: 14px; min-height: 92px; padding: 12px 12px 10px; background: linear-gradient(180deg, var(--pond-1), var(--pond-2)); display: flex; flex-wrap: wrap; align-content: flex-end; gap: 2px 4px; overflow: hidden; }
+.water::after { content: ""; position: absolute; inset: auto 10px 8px; height: 2px; border-radius: 2px; background: var(--ripple); }
+.water .duck { animation: bob 3.2s ease-in-out infinite; }
+.water .duck:nth-child(2n) { animation-delay: -1.1s; }
+.water .duck:nth-child(3n) { animation-delay: -2.2s; }
+.water .count { position: absolute; top: 8px; right: 12px; font-family: var(--f-display); font-weight: 800; font-size: 1.7rem; line-height: 1; }
+.water .count small { font-family: var(--f-body); font-size: .72rem; font-weight: 600; display: block; text-align: right; color: var(--ink-soft); }
+.water .empty { position: absolute; left: 14px; top: 12px; font-size: .82rem; color: var(--ink-soft); }
+.rack { display: flex; flex-wrap: wrap; gap: 2px; }
+.rack button { border: 0; background: transparent; padding: 3px; border-radius: 10px; transition: transform .12s, opacity .12s, background .12s; }
+.rack button[aria-pressed="false"] { opacity: .3; filter: grayscale(.4); }
+.rack button:hover { opacity: 1; transform: translateY(-2px); background: rgba(18,35,58,.06); }
+.addcard { border: 2px dashed rgba(18,35,58,.25); background: rgba(255,255,255,.35); box-shadow: none; }
+.addcard input { width: 100%; border: 0; border-bottom: 2px solid rgba(18,35,58,.2); background: transparent; padding: 8px 2px; font-family: var(--f-display); font-size: 1.2rem; font-weight: 700; }
+.addcard input:focus { outline: none; border-color: var(--ink); }
+.rank { position: absolute; top: -10px; right: 14px; background: #FFD21F; color: var(--ink); font-family: var(--f-display); font-weight: 800; font-size: .75rem; padding: 3px 9px; border-radius: 999px; box-shadow: 0 4px 10px -4px rgba(18,35,58,.4); }
+
+/* ---------- Course map ---------- */
+.map-scroll { overflow-x: auto; border-radius: var(--r); background: rgba(255,252,244,.55); box-shadow: 0 10px 30px -18px rgba(18,35,58,.45); }
+.map { display: grid; min-width: max-content; }
+.map > * { min-width: 0; }
+.cell-h, .cell-l, .cell, .cell-t, .corner, .cell-add, .foot { padding: 10px; }
+.corner { display: flex; align-items: flex-end; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); position: sticky; left: 0; background: var(--paper); z-index: 2; border-bottom: 3px solid var(--ink); }
+.cell-h { background: var(--paper); border-bottom: 3px solid var(--ink); border-left: 1px solid rgba(18,35,58,.08); display: grid; justify-items: center; align-content: end; gap: 6px; text-align: center; width: 170px; position: relative; }
+.cell-h .title { font-family: var(--f-display); font-weight: 700; font-size: 1rem; line-height: 1.15; padding: 2px 4px; width: 100%; }
+.cell-h .inst { font-size: .78rem; color: var(--ink-soft); }
+.cell-h .iconbtn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; font-size: .9rem; opacity: 0; }
+.cell-h:hover .iconbtn, .cell-h:focus-within .iconbtn { opacity: 1; }
+.cell-add { background: var(--paper); border-bottom: 3px solid var(--ink); border-left: 1px solid rgba(18,35,58,.08); width: 200px; display: grid; gap: 6px; align-content: end; }
+.cell-add input, .cell-add select { width: 100%; border: 1.5px solid rgba(18,35,58,.2); border-radius: 10px; padding: 6px 8px; background: #fff; font-size: .85rem; }
+.cell-l { position: sticky; left: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid rgba(18,35,58,.08); width: 230px; display: grid; gap: 6px; align-content: center; }
+.cell-l b { font-family: var(--f-display); font-size: 1.02rem; line-height: 1.15; }
+.meter { height: 6px; border-radius: 6px; background: rgba(18,35,58,.1); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--deep); border-radius: 6px; transition: width .3s; }
+.cell-l small { font-size: .75rem; color: var(--ink-soft); }
+.cell { border: 0; border-left: 1px solid rgba(255,255,255,.5); border-bottom: 1px solid rgba(255,255,255,.5); background: linear-gradient(180deg, rgba(215,238,236,.85), rgba(169,214,214,.85)); display: grid; place-items: center; min-height: 92px; position: relative; transition: background .15s; }
+.cell:hover { background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(215,238,236,.9)); }
+.cell::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 16px; height: 2px; border-radius: 2px; background: var(--ripple); }
+.cell .lbl { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.cell.lv0 .duck { display: none; }
+.cell.lv2 { background: linear-gradient(180deg, rgba(255,252,244,.95), rgba(215,238,236,.95)); }
+.cell-t { background: transparent; border-left: 1px solid rgba(255,255,255,.4); border-bottom: 1px solid rgba(255,255,255,.5); width: 200px; }
+.foot { background: rgba(255,252,244,.8); font-size: .78rem; color: var(--ink-soft); text-align: center; border-left: 1px solid rgba(18,35,58,.08); font-weight: 600; }
+.foot.left { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--paper); text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: .88rem; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.gaps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
+.gap-chip { background: var(--paper); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+
+/* ---------- Tight / Loose ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.62); font-weight: 600; font-size: .9rem; display: inline-flex; gap: 8px; align-items: center; }
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.chip small { font-size: .72rem; opacity: .7; }
+.stream { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r); overflow: hidden; box-shadow: 0 10px 30px -18px rgba(18,35,58,.45); }
+.band { padding: 18px 16px 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; min-height: 440px; min-width: 0; }
+.band.b0 { background: linear-gradient(180deg, #5FA3A8, #4E9AA1); color: #fff; }
+.band.b1 { background: linear-gradient(180deg, #8CC7C9, #7FBFC3); }
+.band.b2 { background: linear-gradient(180deg, #D7EEEC, #BFE2E0); }
+.band-h { display: grid; gap: 4px; }
+.band-h .eyebrow { color: inherit; opacity: .8; }
+.band-h h3 { font-size: 1.3rem; font-weight: 800; }
+.pads { display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; }
+.lily { position: relative; background: radial-gradient(circle at 35% 30%, #A6D98F, var(--pad) 55%, var(--pad-2)); color: #173A1A; border-radius: 50% 50% 46% 54% / 55% 48% 52% 45%; padding: 22px 22px 18px; width: 100%; max-width: 260px; min-height: 96px; display: grid; align-content: center; box-shadow: 0 8px 18px -10px rgba(18,35,58,.55); }
+.lily .notch { position: absolute; top: 46%; right: 0; width: 26%; height: 16px; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.b0 .lily .notch { background: #55A0A5; } .b1 .lily .notch { background: #85C3C6; } .b2 .lily .notch { background: #CCE8E6; }
+.lily p { font-weight: 600; font-size: .95rem; line-height: 1.3; padding-right: 24%; }
+.lily .tools { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.lily:hover .tools, .lily:focus-within .tools { opacity: 1; }
+.lily .tools button { border: 0; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.9); font-size: .8rem; display: grid; place-items: center; color: var(--ink); }
+.lily .flower { position: absolute; bottom: -6px; left: 12px; font-size: 0; }
+.addpad { display: flex; gap: 6px; }
+.addpad input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 9px 14px; background: rgba(255,255,255,.85); font-size: .9rem; }
+.band.b0 .btn { background: rgba(255,255,255,.9); }
+.empty-band { font-size: .88rem; opacity: .75; font-style: italic; }
+
+/* ---------- footer ---------- */
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 6px; }
+.tally { font-size: .95rem; }
+.tally b { font-family: var(--f-display); font-size: 1.2rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: .92rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 860px) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .stream { grid-template-columns: minmax(0, 1fr); }
+  .band { min-height: 0; }
+  .cell-l { width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="duck" viewBox="0 0 200 180">
+      <g fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round">
+        <circle cx="82" cy="66" r="40"/>
+        <path d="M40 120C40 152 75 172 115 172C160 172 186 145 184 110C183 92 181 78 176 64C169 73 160 84 146 92C130 100 112 98 100 92C80 84 40 92 40 120Z"/>
+        <path d="M52 60C38 52 18 54 14 66C11 77 26 86 46 80C55 77 58 68 52 60Z"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="82" cy="66" r="40"/>
+        <path d="M40 120C40 152 75 172 115 172C160 172 186 145 184 110C183 92 181 78 176 64C169 73 160 84 146 92C130 100 112 98 100 92C80 84 40 92 40 120Z"/>
+      </g>
+      <path d="M152 100C163 92 170 82 174 72M146 108C160 100 169 90 175 80" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>
+      <path d="M110 132C110 114 130 104 152 108C168 112 170 130 160 142C148 156 114 154 110 132Z" fill="#fff" opacity=".28"/>
+      <path d="M52 60C38 52 18 54 14 66C11 77 26 86 46 80C55 77 58 68 52 60Z" fill="#EF4E24"/>
+      <path d="M16 70C24 74 36 75 48 71" fill="none" stroke="#C2381A" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="68" cy="52" r="6.5" fill="#14161A"/>
+      <circle cx="70.4" cy="49.8" r="2.2" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="eyebrow">HCAI Faculty Kick Off · January 7</span>
+      <h1>Pillar <span>pond.</span></h1>
+    </div>
+    <nav class="steps" role="tablist" aria-label="Activity views">
+      <button class="step" role="tab" data-view="pillars"><b>1</b><span>Name the pillars + duck vote</span></button>
+      <button class="step" role="tab" data-view="map"><b>2</b><span>Map the courses</span></button>
+      <button class="step" role="tab" data-view="tight"><b>3</b><span>Tight or loose?</span></button>
+    </nav>
+  </header>
+
+  <div id="sample" class="sample" hidden>
+    <b>These are sample pillars.</b>
+    <span>Swap in what the room comes up with, or clear the pond and start from scratch.</span>
+    <button class="btn dark" data-act="fresh">Start fresh</button>
+  </div>
+
+  <main id="app" aria-live="polite"></main>
+
+  <footer>
+    <p class="tally" id="tally"></p>
+    <div class="actions">
+      <button class="btn" data-act="fullscreen">Full screen</button>
+      <button class="btn" data-act="export">Save snapshot</button>
+      <label class="btn" for="importFile" tabindex="0">Load snapshot</label>
+      <input type="file" id="importFile" accept="application/json,.json" class="sr">
+      <button class="btn" data-act="reset" id="resetBtn">Clear the pond</button>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  const KEY = "pillar-pond-v1";
+  const VOTES_EACH = 3;
+
+  // Everyone's duck color, matching the kick off duck roster.
+  const PEOPLE = [
+    { id: "justin", name: "Justin Cary", color: "#F7CB2D", duck: "Yellow" },
+    { id: "kiran", name: "Kiran Budhrani", color: "#5FC0CC", duck: "Teal" },
+    { id: "hailey", name: "Hailey Stroder", color: "#EE8FB4", duck: "Pink" },
+    { id: "jordan", name: "Jordan Register", color: "#B5D648", duck: "Lime" },
+    { id: "yash", name: "Yash Tadimalla", color: "#EC4B4B", duck: "Red" },
+    { id: "aileen", name: "Aileen Benedict", color: "#6477A8", duck: "Navy" },
+    { id: "jim", name: "Jim Damron", color: "#A87B5E", duck: "Brown" },
+    { id: "daryl", name: "Daryl Lewis", color: "#F4AC36", duck: "Orange" },
+    { id: "mary", name: "Mary McKenzie", color: "#B585C3", duck: "Purple" }
+  ];
+  const P = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+  const first = id => (P[id] ? P[id].name.split(" ")[0] : "Guest");
+
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  function sample() {
+    const pl = [
+      ["Human needs come first", "Start from the people an AI system serves, and the ones it leaves out."],
+      ["Ethics and impact", "Students look hard at who benefits, who's harmed, and who decides."],
+      ["Critical AI literacy", "Knowing what these tools can and can't do, and why."],
+      ["Build it, test it", "Hands-on making with real users in the loop."],
+      ["Across disciplines", "Problems get solved by mixing methods from more than one field."]
+    ].map(([name, desc]) => ({ id: uid(), name, desc, votes: [] }));
+    const votes = [[0, "justin", "mary", "jim", "kiran"], [1, "yash", "aileen", "mary", "hailey", "daryl"], [2, "aileen", "yash", "jordan"], [3, "jordan", "jim", "daryl"], [4, "justin", "kiran", "hailey"]];
+    votes.forEach(([i, ...who]) => { pl[i].votes = who; });
+    const courses = [
+      ["yash", ""], ["aileen", ""], ["jim", ""], ["daryl", ""], ["mary", ""]
+    ].map(([who, title]) => ({ id: uid(), who, title }));
+    const map = {};
+    const put = (c, p, v) => { map[courses[c].id + ":" + pl[p].id] = v; };
+    put(0, 2, 2); put(0, 3, 2); put(0, 1, 1); put(1, 2, 2); put(1, 3, 1); put(1, 1, 1);
+    put(2, 0, 2); put(2, 1, 1); put(3, 0, 2); put(3, 4, 1); put(4, 1, 2); put(4, 4, 2); put(4, 0, 1);
+    const notes = [
+      [1, 0, "Students examine who's affected by an AI system"],
+      [1, 1, "Some kind of reflection on responsible use"],
+      [1, 2, "Which frameworks, case studies, or tools you use"],
+      [0, 0, "At least one assignment centers a real user or community"],
+      [0, 2, "How you run user research"]
+    ].map(([p, col, text]) => ({ id: uid(), pillar: pl[p].id, col, text }));
+    return { pillars: pl, courses, map, notes, sample: true };
+  }
+  const blank = () => ({ pillars: [], courses: PEOPLE.slice(4).map(p => ({ id: uid(), who: p.id, title: "" })), map: {}, notes: [], sample: false });
+
+  let S;
+  const ui = { view: "pillars", tlPillar: null, resetArmed: false, plop: null };
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    tally();
+  }
+  async function load() {
+    try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); return; } } catch (e) {}
+    try {
+      const res = await fetch("data.json", { cache: "no-store" });
+      if (res.ok) { S = await res.json(); return; }
+    } catch (e) {}
+    S = sample();
+  }
+
+  // ---------- helpers ----------
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function duck(color, size = 40, extra = "", label = "") {
+    const a = label ? `role="img" aria-label="${esc(label)}"` : `aria-hidden="true"`;
+    return `<svg class="duck ${extra}" ${a} style="color:${color};width:${size}px;height:${Math.round(size * .9)}px"><use href="#duck"/></svg>`;
+  }
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200);
+  }
+  const votesUsed = id => S.pillars.reduce((n, p) => n + p.votes.filter(v => v === id).length, 0);
+  const pillarById = id => S.pillars.find(p => p.id === id);
+
+  function tally() {
+    const v = S.pillars.reduce((n, p) => n + p.votes.length, 0);
+    const links = Object.values(S.map).filter(Boolean).length;
+    $("#tally").innerHTML = `<b>${S.pillars.length}</b> pillars · <b>${v}</b> duck votes · <b>${links}</b> course links · <b>${S.notes.length}</b> lily pads`;
+    $("#sample").hidden = !S.sample;
+  }
+
+  // ---------- views ----------
+  function viewPillars() {
+    const ranked = [...S.pillars].sort((a, b) => b.votes.length - a.votes.length);
+    const top = new Set(ranked.filter(p => p.votes.length).slice(0, 3).map(p => p.id));
+    const flock = PEOPLE.map(p => {
+      const used = votesUsed(p.id);
+      const pips = Array.from({ length: VOTES_EACH }, (_, i) => `<i class="${i < used ? "used" : ""}"></i>`).join("");
+      return `<span class="who" title="${esc(p.name)} has ${Math.max(0, VOTES_EACH - used)} ducks left">${duck(p.color, 26)}${esc(first(p.id))}<span class="pips">${pips}</span></span>`;
+    }).join("");
+    const cards = S.pillars.map((p, i) => {
+      const counts = {};
+      p.votes.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+      const floating = p.votes.map(v => duck(P[v] ? P[v].color : "#ccc", 44, "", `${first(v)}'s duck`)).join("");
+      const rack = PEOPLE.map(person => {
+        const n = counts[person.id] || 0;
+        return `<button data-vote="${p.id}" data-who="${person.id}" aria-pressed="${n > 0}" title="${esc(first(person.id))}: ${n ? "take a duck back" : "drop a duck here"}">${duck(person.color, 30, "", `${first(person.id)}${n ? `, ${n} on this pillar` : ""}`)}</button>`;
+      }).join("");
+      return `<article class="pcard" data-pillar="${p.id}">
+        ${top.has(p.id) ? `<span class="rank">Top ${[...top].indexOf(p.id) + 1}</span>` : ""}
+        <div class="phead"><span class="pnum">P${i + 1}</span>
+          <h3 contenteditable="true" data-edit="pname" data-id="${p.id}" data-placeholder="Name this pillar" spellcheck="true">${esc(p.name)}</h3>
+          <button class="iconbtn" data-del-pillar="${p.id}" aria-label="Remove pillar ${esc(p.name)}" title="Remove pillar">✕</button></div>
+        <p class="pdesc" contenteditable="true" data-edit="pdesc" data-id="${p.id}" data-placeholder="What this pillar means, in one sentence">${esc(p.desc)}</p>
+        <div class="water" data-water="${p.id}">
+          ${p.votes.length ? `<span class="count">${p.votes.length}<small>${p.votes.length === 1 ? "duck" : "ducks"}</small></span>` : `<span class="empty">No ducks yet</span>`}
+          ${floating}
+        </div>
+        <div class="rack" aria-label="Drop a duck">${rack}</div>
+      </article>`;
+    }).join("");
+    return `<section class="view" aria-labelledby="vh">
+      <div class="view-head"><div><h2 id="vh">Name the pillars, then vote with your ducks</h2>
+        <p class="hint">Type in each cluster from the wall. Everyone gets ${VOTES_EACH} ducks. Tap your duck under a pillar to drop one in, tap it again to take it back.</p></div></div>
+      <div class="flock-bar" style="margin-top:14px">${flock}</div>
+      <div class="pillars" style="margin-top:16px">${cards}
+        <form class="pcard addcard" data-form="pillar">
+          <label class="eyebrow" for="newPillar">Add a pillar</label>
+          <input id="newPillar" placeholder="Cluster name from the wall" autocomplete="off">
+          <button class="btn dark" type="submit" style="justify-self:start">Add to the pond</button>
+        </form>
+      </div>
+    </section>`;
+  }
+
+  function viewMap() {
+    const C = S.courses, PL = S.pillars;
+    const cols = `230px repeat(${C.length}, 170px) 200px`;
+    let h = `<div class="corner">Pillars ↓ · Courses →</div>`;
+    C.forEach(c => {
+      const who = P[c.who];
+      h += `<div class="cell-h">${duck(who ? who.color : "#ccc", 46)}
+        <div class="title" contenteditable="true" data-edit="ctitle" data-id="${c.id}" data-placeholder="${esc(first(c.who))}'s course">${esc(c.title)}</div>
+        <span class="inst">${esc(who ? who.name : "Guest")}</span>
+        <button class="iconbtn" data-del-course="${c.id}" aria-label="Remove course" title="Remove course">✕</button></div>`;
+    });
+    h += `<form class="cell-add" data-form="course"><span class="eyebrow">Add a course</span>
+      <select id="newCourseWho" aria-label="Instructor">${PEOPLE.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.duck}</option>`).join("")}</select>
+      <input id="newCourseTitle" placeholder="Course title" autocomplete="off">
+      <button class="btn dark" type="submit">Add column</button></form>`;
+    PL.forEach((p, i) => {
+      const hits = C.filter(c => S.map[c.id + ":" + p.id]).length;
+      const pct = C.length ? Math.round(hits / C.length * 100) : 0;
+      h += `<div class="cell-l"><b>P${i + 1} · ${esc(p.name || "Untitled pillar")}</b>
+        <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
+        <small>${hits} of ${C.length} courses</small></div>`;
+      C.forEach(c => {
+        const lv = S.map[c.id + ":" + p.id] || 0;
+        const who = P[c.who];
+        const lbl = ["", "touches it", "core"][lv];
+        h += `<button class="cell lv${lv}" data-cell="${c.id}:${p.id}" aria-label="${esc((c.title || first(c.who) + "'s course"))} and ${esc(p.name)}: ${lv ? lbl : "not yet"}">${duck(who ? who.color : "#ccc", lv === 2 ? 62 : 36, lv && ui.plop === c.id + ":" + p.id ? "plop" : "")}${lv ? `<span class="lbl">${lbl}</span>` : ""}</button>`;
+      });
+      h += `<div class="cell-t"></div>`;
+    });
+    h += `<div class="foot left">Pillars hit</div>`;
+    C.forEach(c => {
+      const n = PL.filter(p => S.map[c.id + ":" + p.id]).length;
+      h += `<div class="foot">${n} of ${PL.length}</div>`;
+    });
+    h += `<div class="foot"></div>`;
+
+    const gaps = PL.filter(p => C.every(c => (S.map[c.id + ":" + p.id] || 0) < 1));
+    const thin = PL.filter(p => C.filter(c => S.map[c.id + ":" + p.id]).length === 1);
+    return `<section class="view">
+      <div class="view-head"><div><h2>Where does each course meet each pillar?</h2>
+        <p class="hint">Courses run across, pillars run down. Tap a square to float the instructor's duck there. Tap again if it's core to the course. A third tap clears it.</p></div>
+        <div class="legend"><span>${duck("#F7CB2D", 28)} Touches it</span><span>${duck("#F7CB2D", 44)} Core to the course</span></div></div>
+      ${PL.length ? `<div class="map-scroll" style="margin-top:14px"><div class="map" style="grid-template-columns:${cols}">${h}</div></div>` : `<p class="sample" style="margin-top:14px">Add pillars in step 1 first, then come back to map the courses.</p>`}
+      ${PL.length && C.length ? `<div class="gaps" style="margin-top:14px"><b>Still water:</b> ${gaps.length ? gaps.map(p => `<span class="gap-chip">${esc(p.name)}</span>`).join("") : "every pillar has at least one course. Nice."}${thin.length ? ` <b style="margin-left:10px">Only one course:</b> ${thin.map(p => `<span class="gap-chip">${esc(p.name)}</span>`).join("")}` : ""}</div>` : ""}
+    </section>`;
+  }
+
+  function viewTight() {
+    if (!S.pillars.length) return `<section class="view"><div class="view-head"><h2>Tight or loose?</h2></div><p class="sample" style="margin-top:14px">Add pillars in step 1 first.</p></section>`;
+    if (!pillarById(ui.tlPillar)) ui.tlPillar = S.pillars[0].id;
+    const chips = S.pillars.map((p, i) => {
+      const n = S.notes.filter(x => x.pillar === p.id).length;
+      return `<button class="chip" data-tl="${p.id}" aria-pressed="${p.id === ui.tlPillar}">P${i + 1} · ${esc(p.name || "Untitled")} <small>${n}</small></button>`;
+    }).join("");
+    const BANDS = [
+      ["Tight", "Every HCAI course does this"],
+      ["In between", "Every course touches this, its own way"],
+      ["Loose", "Your course, your call"]
+    ];
+    const bands = BANDS.map(([tag, head], col) => {
+      const pads = S.notes.filter(n => n.pillar === ui.tlPillar && n.col === col).map(n => `
+        <div class="lily${ui.plop === n.id ? " plop" : ""}" data-note="${n.id}">
+          <span class="notch" aria-hidden="true"></span>
+          <div class="tools">
+            ${col > 0 ? `<button data-move="${n.id}" data-dir="-1" aria-label="Drift tighter" title="Drift tighter">←</button>` : ""}
+            ${col < 2 ? `<button data-move="${n.id}" data-dir="1" aria-label="Drift looser" title="Drift looser">→</button>` : ""}
+            <button data-del-note="${n.id}" aria-label="Remove lily pad" title="Remove">✕</button>
+          </div>
+          <p contenteditable="true" data-edit="note" data-id="${n.id}">${esc(n.text)}</p>
+        </div>`).join("");
+      return `<div class="band b${col}">
+        <div class="band-h"><span class="eyebrow">${tag}</span><h3>${head}</h3></div>
+        <div class="pads">${pads || `<p class="empty-band">Open water. Add the first lily pad.</p>`}</div>
+        <form class="addpad" data-form="note" data-col="${col}">
+          <label class="sr" for="pad${col}">Add to ${tag}</label>
+          <input id="pad${col}" placeholder="Add a lily pad" autocomplete="off">
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </div>`;
+    }).join("");
+    return `<section class="view">
+      <div class="view-head"><div><h2>Tight or loose?</h2>
+        <p class="hint">Pick a pillar, then float the room's sticky notes onto lily pads. Use the arrows to drift a pad tighter or looser when the conversation shifts.</p></div></div>
+      <div class="chips" style="margin-top:14px">${chips}</div>
+      <div class="stream" style="margin-top:14px">${bands}</div>
+    </section>`;
+  }
+
+  function render(focusSel) {
+    document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === ui.view)));
+    $("#app").innerHTML = ui.view === "map" ? viewMap() : ui.view === "tight" ? viewTight() : viewPillars();
+    tally();
+    ui.plop = null;
+    if (focusSel) { const el = $(focusSel); if (el) el.focus(); }
+  }
+
+  function go(view) {
+    ui.view = view;
+    if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
+    render();
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button, [data-act]");
+    if (!t) return;
+    if (t.dataset.view) return go(t.dataset.view);
+
+    if (t.dataset.vote) {
+      const p = pillarById(t.dataset.vote), who = t.dataset.who;
+      const i = p.votes.indexOf(who);
+      if (i > -1) { p.votes.splice(i, 1); }
+      else if (votesUsed(who) >= VOTES_EACH) {
+        t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+        return toast(`${first(who)}'s ${VOTES_EACH} ducks are already on the water`);
+      } else { p.votes.push(who); toast(`Plop. ${first(who)} voted for ${p.name || "this pillar"}`); }
+      save(); return render();
+    }
+    if (t.dataset.delPillar) {
+      const id = t.dataset.delPillar;
+      S.pillars = S.pillars.filter(p => p.id !== id);
+      S.notes = S.notes.filter(n => n.pillar !== id);
+      Object.keys(S.map).forEach(k => { if (k.endsWith(":" + id)) delete S.map[k]; });
+      save(); return render();
+    }
+    if (t.dataset.cell) {
+      S.map[t.dataset.cell] = ((S.map[t.dataset.cell] || 0) + 1) % 3;
+      ui.plop = t.dataset.cell;
+      if (!S.map[t.dataset.cell]) delete S.map[t.dataset.cell];
+      save(); return render();
+    }
+    if (t.dataset.delCourse) {
+      const id = t.dataset.delCourse;
+      S.courses = S.courses.filter(c => c.id !== id);
+      Object.keys(S.map).forEach(k => { if (k.startsWith(id + ":")) delete S.map[k]; });
+      save(); return render();
+    }
+    if (t.dataset.tl) { ui.tlPillar = t.dataset.tl; return render(); }
+    if (t.dataset.move) {
+      const n = S.notes.find(x => x.id === t.dataset.move);
+      n.col = Math.min(2, Math.max(0, n.col + Number(t.dataset.dir)));
+      ui.plop = n.id;
+      save(); return render();
+    }
+    if (t.dataset.delNote) { S.notes = S.notes.filter(x => x.id !== t.dataset.delNote); save(); return render(); }
+
+    const act = t.dataset.act;
+    if (act === "fresh") { S = blank(); save(); toast("Fresh pond. Add the room's first pillar."); return go("pillars"); }
+    if (act === "fullscreen") {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else document.documentElement.requestFullscreen?.().catch(() => toast("Full screen isn't available here"));
+      return;
+    }
+    if (act === "export") {
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `pillar-pond-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      return toast("Snapshot saved");
+    }
+    if (act === "reset") {
+      if (!ui.resetArmed) {
+        ui.resetArmed = true; t.textContent = "Tap again to clear"; t.classList.add("warn");
+        clearTimeout(ui.rt); ui.rt = setTimeout(() => { ui.resetArmed = false; t.textContent = "Clear the pond"; t.classList.remove("warn"); }, 3000);
+        return;
+      }
+      ui.resetArmed = false; t.textContent = "Clear the pond"; t.classList.remove("warn");
+      S = blank(); save(); toast("Pond cleared"); return go("pillars");
+    }
+  });
+
+  document.addEventListener("submit", e => {
+    const f = e.target; e.preventDefault();
+    if (f.dataset.form === "pillar") {
+      const v = f.querySelector("input").value.trim();
+      if (!v) return;
+      S.pillars.push({ id: uid(), name: v, desc: "", votes: [] });
+      save(); render("#newPillar"); toast("New pillar in the pond");
+    }
+    if (f.dataset.form === "course") {
+      const who = $("#newCourseWho").value, title = $("#newCourseTitle").value.trim();
+      S.courses.push({ id: uid(), who, title });
+      save(); render("#newCourseTitle");
+    }
+    if (f.dataset.form === "note") {
+      const inp = f.querySelector("input"), v = inp.value.trim();
+      if (!v) return;
+      const nid = uid(); ui.plop = nid;
+      S.notes.push({ id: nid, pillar: ui.tlPillar, col: Number(f.dataset.col), text: v });
+      save(); render("#pad" + f.dataset.col);
+    }
+  });
+
+  document.addEventListener("focusout", e => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.edit) return;
+    const v = el.textContent.trim(), id = el.dataset.id, k = el.dataset.edit;
+    if (k === "pname") { const p = pillarById(id); if (p && p.name !== v) { p.name = v; save(); } }
+    if (k === "pdesc") { const p = pillarById(id); if (p && p.desc !== v) { p.desc = v; save(); } }
+    if (k === "ctitle") { const c = S.courses.find(x => x.id === id); if (c && c.title !== v) { c.title = v; save(); } }
+    if (k === "note") { const n = S.notes.find(x => x.id === id); if (n && n.text !== v) { n.text = v; save(); } }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.dataset && e.target.dataset.edit) { e.preventDefault(); e.target.blur(); }
+    if (e.key === "Enter" && e.target.matches("label[for=importFile]")) $("#importFile").click();
+  });
+
+  $("#importFile").addEventListener("change", e => {
+    const file = e.target.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!Array.isArray(d.pillars) || !Array.isArray(d.courses)) throw new Error();
+        d.map = d.map || {}; d.notes = d.notes || [];
+        S = d; save(); render(); toast("Snapshot loaded");
+      } catch (err) { toast("That file isn't a Pillar Pond snapshot"); }
+      e.target.value = "";
+    };
+    r.readAsText(file);
+  });
+
+  window.addEventListener("hashchange", () => {
+    const v = location.hash.slice(1);
+    if (["pillars", "map", "tight"].includes(v) && v !== ui.view) { ui.view = v; render(); }
+  });
+
+  load().then(() => {
+    const v = location.hash.slice(1);
+    ui.view = ["pillars", "map", "tight"].includes(v) ? v : "pillars";
+    render();
+  });
+})();
+</script>
+</body>
+</html>
